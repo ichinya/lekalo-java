@@ -4,7 +4,6 @@
 
 ```yaml
 schema: lekalo/runtime-config/v1
-components: {}
 services:
   discovery/java: gh/ichinya/lekalo-java
 ```
