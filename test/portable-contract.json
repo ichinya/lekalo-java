@@ -1,0 +1,9 @@
+{
+  "discovery": {
+    "pom.xml": "manifest",
+    "build.gradle": "manifest",
+    "build.gradle.kts": "manifest",
+    "settings.gradle": "workspace-root",
+    "settings.gradle.kts": "workspace-root"
+  }
+}

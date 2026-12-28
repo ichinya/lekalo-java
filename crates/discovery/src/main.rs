@@ -90,6 +90,9 @@ mod tests {
             ])
         );
         assert_eq!(found["hints"], json!([]));
+        let files = json!([{"path":"m/pom.xml"}, {"path":"m/build.gradle"}]);
+        let plain = inspect(json!({"schema":SCHEMA,"files":files,"reads":[]})).unwrap();
+        assert_eq!(plain["workspaces"], json!([]));
     }
 
     #[test]
