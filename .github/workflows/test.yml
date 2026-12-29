@@ -15,16 +15,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: graalvm/setup-graalvm@v1
         with:
-          toolchain: 1.89.0
-      - run: cargo test --locked --manifest-path crates/discovery/Cargo.toml
-      - name: Build the standalone executable
-        run: cargo build --locked --release --manifest-path crates/discovery/Cargo.toml
+          java-version: '21'
+          distribution: 'graalvm-community'
+          native-image-job-reports: 'false'
+      - run: javac -encoding UTF-8 -d . services/lekalo-java-discovery.java test/DiscoveryTest.java
+      - run: java DiscoveryTest
+      - name: Build the isolated service
+        run: native-image --no-fallback -Ob -march=compatibility -cp . -o lekalo-java-discovery JavaDiscovery
       - uses: actions/upload-artifact@v7
         with:
           name: lekalo-java-discovery-${{ runner.os }}-${{ runner.arch }}
-          path: crates/discovery/target/release/lekalo-java-discovery${{ runner.os == 'Windows' && '.exe' || '' }}
+          path: lekalo-java-discovery${{ runner.os == 'Windows' && '.exe' || '' }}
           if-no-files-found: error
           retention-days: 7
   host:
@@ -37,9 +40,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install the package executable
-        run: cargo install --locked --path crates/discovery
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '21'
+          distribution: 'graalvm-community'
+          native-image-job-reports: 'false'
+      - run: javac -encoding UTF-8 -d . services/lekalo-java-discovery.java
+      - name: Build the isolated service
+        run: native-image --no-fallback -Ob -march=compatibility -cp . -o lekalo-java-discovery JavaDiscovery
+      - name: Install for the host contract
+        run: install -m 755 lekalo-java-discovery "$RUNNER_TEMP/" && echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - uses: ichinya/lekalo-adapter-sdk/.github/actions/package-contract@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
           host: ${{ matrix.host }}

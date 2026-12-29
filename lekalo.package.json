@@ -7,6 +7,6 @@
     "lekalo-java-discovery"
   ],
   "files": [
-    "crates/discovery/Cargo.toml"
+    "services/lekalo-java-discovery.java"
   ]
 }

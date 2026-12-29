@@ -2,30 +2,27 @@
 
 Определяет Maven и Gradle по именам манифестов. Каталог с settings.gradle или settings.gradle.kts становится корнем Gradle workspace. Сервис передаёт наблюдения в `lekalo init --adopt`.
 
-## Нативный сервис
+## Сборка
 
-Из корня репозитория запустите тесты и установите бинарник с помощью Rust 1.89 или новее.
+Для проверки нужен JDK 21. Для запуска через Lekalo установите GraalVM 21
+с `native-image`, компилятор C и заголовки zlib. Изолированный процесс
+получает отдельный исполняемый файл без каталога JVM.
 
 ```sh
-cargo test --locked --manifest-path crates/discovery/Cargo.toml
-cargo install --locked --path crates/discovery
+javac -encoding UTF-8 -d . services/lekalo-java-discovery.java test/DiscoveryTest.java
+java DiscoveryTest
+native-image --no-fallback -Ob -march=compatibility -cp . -o lekalo-java-discovery JavaDiscovery
 ```
 
-Добавьте каталог с `lekalo-java-discovery` в PATH и выберите сервис в `lekalo.yaml`.
+Скопируйте `lekalo-java-discovery` в каталог из `PATH`. В `lekalo.yaml`
+выберите пакет или укажите команду `lekalo-java-discovery` непосредственно.
 
 ```yaml
 schema: lekalo/runtime-config/v1
 services:
-  discovery/java:
-    command:
-      - lekalo-java-discovery
+  discovery/java: gh/ichinya/lekalo-java
 ```
 
-Выполните `lekalo runtime lock`, затем `lekalo init --adopt --dry-run`.
-Сервис поддерживает `discovery.describe` и `discovery.inspect`. Он читает
-только переданные хостом имена файлов и работает без Node.js. Проверка
-исходного кода через `check` в этот сервис не входит.
-
-Источник `discovery/java: gh/ichinya/lekalo-java` также запускает
-`lekalo-java-discovery` из PATH. Установите бинарник до создания блокировки.
-Старая блокировка сохраняет ранее выбранный коммит до обновления.
+Выполните `lekalo runtime lock`, `lekalo runtime check` и `lekalo init --adopt --dry-run`.
+После замены исполняемого файла обновите блокировку. Операции `discovery.describe`
+и `discovery.inspect` используют только переданные хостом имена файлов.
