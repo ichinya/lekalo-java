@@ -4,10 +4,9 @@
   "version": "0.1.0",
   "kind": "runtime",
   "command": [
-    "node",
-    "bin/discovery.cjs"
+    "lekalo-java-discovery"
   ],
   "files": [
-    "bin/discovery.cjs"
+    "services/lekalo-java-discovery.java"
   ]
 }

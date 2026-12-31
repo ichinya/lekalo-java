@@ -15,23 +15,44 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: graalvm/setup-graalvm@v1
         with:
-          node-version: 24
-          package-manager-cache: false
-      - run: node --test test/discovery.test.cjs
+          java-version: '21'
+          distribution: 'graalvm-community'
+          native-image-job-reports: 'false'
+      - run: javac -encoding UTF-8 -d . services/lekalo-java-discovery.java test/DiscoveryTest.java
+      - run: java DiscoveryTest
+      - name: Build the isolated service
+        run: native-image --no-fallback -Ob -march=compatibility -cp . -o lekalo-java-discovery JavaDiscovery
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lekalo-java-discovery-${{ runner.os }}-${{ runner.arch }}
+          path: lekalo-java-discovery${{ runner.os == 'Windows' && '.exe' || '' }}
+          if-no-files-found: error
+          retention-days: 7
   host:
+    strategy:
+      fail-fast: false
+      matrix:
+        host:
+          - 806db45f04470cc8069e4a63722e4d9869f60982 # Native host
+          - aad157638c0575e1dcea0da0bd13dffe0f1835d2 # CLI 1.3.3 compatibility
+          - aa36ac2a29ac4307f4190bed9f74dc66ed9a7e3e # Released CLI 1.3.9
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/package-contract@727243fd12b0eb52409ddb41d8bbbfa143098191
+      - uses: graalvm/setup-graalvm@v1
         with:
-          host: aad157638c0575e1dcea0da0bd13dffe0f1835d2
-
-  host-forward:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ichinya/lekalo-adapter-sdk/.github/actions/package-contract@727243fd12b0eb52409ddb41d8bbbfa143098191
+          java-version: '21'
+          distribution: 'graalvm-community'
+          native-image-job-reports: 'false'
+      - run: javac -encoding UTF-8 -d . services/lekalo-java-discovery.java
+      - name: Build the isolated service
+        run: native-image --no-fallback -Ob -march=compatibility -cp . -o lekalo-java-discovery JavaDiscovery
+      - name: Install for the host contract
+        run: install -m 755 lekalo-java-discovery "$RUNNER_TEMP/" && echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - uses: ichinya/lekalo-adapter-sdk/.github/actions/package-contract@7763f4e57da0ecb553bc9226d34394155cfff5bb
         with:
-          host: aa36ac2a29ac4307f4190bed9f74dc66ed9a7e3e
+          host: ${{ matrix.host }}
+      - name: Check the documented service YAML with the selected CLI
+        run: bash test/readme-config.sh "$RUNNER_TEMP/lekalo-contract-host/debug/lekalo"
